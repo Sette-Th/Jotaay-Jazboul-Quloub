@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daara Jazbul Qulub — Feuille de Présence Numérique</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], arabic: ['Amiri', 'serif'] },
+                    colors: {
+                        djq: {
+                            navy: '#0B2244', navyLight: '#14366B', navyDark: '#06152B',
+                            gold: '#C8963E', goldLight: '#E5C37B', goldDark: '#9E7226', goldBg: '#FDF8EE'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0B2244; }
+        .signature-pad-container { touch-action: none; user-select: none; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .print-only { display: none; }
+        @media print {
+            body { background-color: white !important; color: #0B2244 !important; padding: 0 !important; margin: 0 !important; }
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            .print-page { width: 100%; padding: 12mm 14mm; }
+            .print-page table { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
+            .print-page th, .print-page td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
+            .print-page th { background-color: #0B2244 !important; color: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 no-print"></div>
+
+    <!-- ===================== CONNEXION ADMIN ===================== -->
+    <div id="login-view" class="hidden no-print min-h-screen flex items-center justify-center bg-djq-navy px-4 py-10">
+        <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl border-t-4 border-djq-gold p-6 sm:p-8 space-y-5">
+            <div class="text-center space-y-1">
+                <div class="w-14 h-14 mx-auto rounded-full bg-djq-navy flex items-center justify-center ring-2 ring-djq-gold">
+                    <i data-lucide="lock" class="w-6 h-6 text-djq-goldLight"></i>
+                </div>
+                <h1 class="text-lg font-extrabold text-djq-navy uppercase tracking-wide pt-2">Daara Jazbul Qulub</h1>
+                <p class="text-xs text-slate-500">Espace administrateur — Feuille de présence</p>
+            </div>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-3.5">
+                <div>
+                    <label for="login-email" class="block text-xs font-semibold text-slate-700 mb-1">Adresse email</label>
+                    <input type="email" id="login-email" required autocomplete="username"
+                        class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                </div>
+                <div>
+                    <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1">Mot de passe</label>
+                    <input type="password" id="login-password" required autocomplete="current-password"
+                        class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                </div>
+                <div id="login-error" class="hidden text-xs p-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-medium"></div>
+                <div id="login-info" class="hidden text-xs p-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium"></div>
+                <button type="submit" id="login-submit-btn"
+                    class="w-full bg-djq-navy hover:bg-djq-navyLight disabled:opacity-60 text-white font-bold py-3 rounded-xl text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2 border border-djq-gold/50">
+                    <i data-lucide="log-in" class="w-4 h-4 text-djq-goldLight"></i> Se connecter
+                </button>
+            </form>
+            <button type="button" onclick="handleForgotPassword()" class="w-full text-xs font-semibold text-djq-navy underline cursor-pointer">Mot de passe oublié ?</button>
+            <p class="text-[11px] text-slate-400 text-center leading-relaxed">Participants : scannez le QR Code affiché en salle pour enregistrer votre présence.</p>
+        </div>
+    </div>
+
+    <!-- ===================== APPLICATION ADMIN ===================== -->
+    <div id="admin-app" class="hidden no-print flex-1 flex flex-col">
+
+        <header class="bg-djq-navy text-white shadow-lg border-b-2 border-djq-gold sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-wrap items-center justify-between py-3 gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white p-0.5 shadow-md ring-2 ring-djq-gold shrink-0 flex items-center justify-center">
+                            <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Daara Jazbul Qulub">
+                                <circle cx="60" cy="60" r="56" fill="#FFFFFF" stroke="#0B2244" stroke-width="3.5"/>
+                                <circle cx="60" cy="60" r="51.5" fill="none" stroke="#C8963E" stroke-width="1.5"/>
+                                <circle cx="71" cy="54" r="14" fill="#F6DFB0" opacity="0.75"/>
+                                <rect x="54" y="42" width="12" height="34" fill="#F3EFE6" stroke="#0B2244" stroke-width="1.3"/>
+                                <polygon points="49,33 71,33 68,42 52,42" fill="#FFFFFF" stroke="#0B2244" stroke-width="1.4"/>
+                                <line x1="49" y1="33" x2="71" y2="33" stroke="#C8963E" stroke-width="2"/>
+                                <rect x="55.5" y="22" width="9" height="11" fill="#F3EFE6" stroke="#0B2244" stroke-width="1.2"/>
+                                <path d="M55.5,22 Q60,13 64.5,22 Z" fill="#C8963E" stroke="#0B2244" stroke-width="1"/>
+                                <line x1="60" y1="10" x2="60" y2="15" stroke="#0B2244" stroke-width="1.4"/>
+                                <rect x="58.5" y="49" width="3" height="6" rx="1.5" fill="#0B2244"/>
+                                <rect x="58.5" y="61" width="3" height="6" rx="1.5" fill="#0B2244"/>
+                                <path d="M76,34 Q79,32 81,35 Q83,32 86,34" fill="none" stroke="#0B2244" stroke-width="1.4" stroke-linecap="round"/>
+                                <path d="M84,42 Q86.5,40.5 88,43 Q89.5,40.5 92,42" fill="none" stroke="#0B2244" stroke-width="1.3" stroke-linecap="round"/>
+                                <path d="M22,82 Q60,71 98,82" fill="none" stroke="#0B2244" stroke-width="2.2" stroke-linecap="round"/>
+                                <line x1="48" y1="86" x2="72" y2="75" stroke="#0B2244" stroke-width="2.5" stroke-linecap="round"/>
+                                <line x1="72" y1="86" x2="48" y2="75" stroke="#0B2244" stroke-width="2.5" stroke-linecap="round"/>
+                                <path d="M60,78 C51,74 42,74 37,77 L40,67 C46,65 53,66 60,70 Z" fill="#FFFFFF" stroke="#0B2244" stroke-width="1.5" stroke-linejoin="round"/>
+                                <path d="M60,78 C69,74 78,74 83,77 L80,67 C74,65 67,66 60,70 Z" fill="#FFFFFF" stroke="#0B2244" stroke-width="1.5" stroke-linejoin="round"/>
+                                <line x1="60" y1="70" x2="60" y2="79" stroke="#C8963E" stroke-width="1.5"/>
+                                <g transform="translate(60, 99)">
+                                    <rect x="-5.5" y="-5.5" width="11" height="11" fill="#0B2244" stroke="#C8963E" stroke-width="1"/>
+                                    <rect x="-5.5" y="-5.5" width="11" height="11" fill="#0B2244" stroke="#C8963E" stroke-width="1" transform="rotate(45)"/>
+                                    <circle cx="0" cy="0" r="2.2" fill="#C8963E"/>
+                                </g>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h1 class="text-base sm:text-lg font-extrabold tracking-wide text-white uppercase leading-none">Daara Jazbul Qulub</h1>
+                                <span class="font-arabic text-base sm:text-lg text-djq-goldLight leading-none" dir="rtl">دار جذب القلوب</span>
+                            </div>
+                            <p class="text-[11px] sm:text-xs text-djq-goldLight font-medium tracking-wider mt-1">Éduquer • Élever • Unir les cœurs</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5 flex-1 sm:flex-initial justify-end">
+                        <button onclick="openCloudModal()" id="cloud-status-btn"
+                            class="inline-flex items-center gap-2 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer"
+                            title="État du Cloud et compte administrateur">
+                            <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span id="cloud-status-text">Mode local uniquement</span>
+                        </button>
+                        <div class="relative flex-1 sm:flex-initial min-w-[200px] sm:min-w-[260px]">
+                            <select id="session-selector" onchange="switchSession(this.value)"
+                                class="w-full appearance-none bg-djq-navyLight border border-djq-gold/40 text-white text-sm rounded-xl pl-3.5 pr-9 py-2.5 focus:outline-none focus:ring-2 focus:ring-djq-gold transition cursor-pointer font-medium"></select>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-djq-goldLight absolute right-3 top-3 pointer-events-none"></i>
+                        </div>
+                        <button onclick="openNewSessionModal()"
+                            class="inline-flex items-center gap-1.5 bg-djq-gold hover:bg-djq-goldDark text-djq-navyDark text-sm font-bold px-3.5 py-2.5 rounded-xl transition shadow-sm cursor-pointer">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Nouvelle séance</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <section class="bg-white border-b border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                Rencontre ouverte
+                            </span>
+                            <span class="text-xs font-medium text-slate-600 flex items-center gap-1">
+                                <i data-lucide="calendar" class="w-3.5 h-3.5 text-djq-gold"></i>
+                                <span id="active-session-date">Date</span>
+                            </span>
+                            <span class="text-xs font-medium text-slate-600 flex items-center gap-1">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-djq-gold"></i>
+                                <span id="active-session-location">Lieu</span>
+                            </span>
+                            <span class="text-xs font-mono font-bold bg-djq-goldBg text-djq-navy px-2.5 py-0.5 rounded-md border border-djq-gold/40">
+                                PIN: <span id="active-session-pin">0000</span>
+                            </span>
+                        </div>
+                        <h2 id="active-session-title" class="text-xl sm:text-2xl font-bold text-djq-navy mt-1.5">Titre de la séance</h2>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3 sm:gap-4">
+                        <div class="bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5">
+                            <div class="text-xs text-slate-500 font-medium flex items-center gap-1.5">
+                                <i data-lucide="users" class="w-3.5 h-3.5 text-djq-navy"></i>
+                                Présents (<span id="kpi-rate" class="font-bold text-emerald-600">0%</span>)
+                            </div>
+                            <div class="mt-1 flex items-baseline gap-1">
+                                <span id="kpi-present-count" class="text-xl sm:text-2xl font-extrabold text-djq-navy">0</span>
+                                <span id="kpi-total-count" class="text-xs font-medium text-slate-500">/ 0</span>
+                            </div>
+                        </div>
+                        <div class="bg-blue-50/50 border border-blue-200/80 rounded-xl px-3.5 py-2.5">
+                            <div class="text-xs text-djq-navy font-semibold flex items-center gap-1.5">
+                                <i data-lucide="user-check" class="w-3.5 h-3.5 text-djq-navy"></i>
+                                Membres actifs
+                            </div>
+                            <div class="mt-1 flex items-baseline gap-1">
+                                <span id="kpi-active-count" class="text-xl sm:text-2xl font-extrabold text-djq-navy">0</span>
+                                <span id="kpi-active-total" class="text-xs font-medium text-slate-500">/ 0</span>
+                            </div>
+                        </div>
+                        <div class="bg-djq-goldBg border border-djq-gold/30 rounded-xl px-3.5 py-2.5">
+                            <div class="text-xs text-djq-goldDark font-semibold flex items-center gap-1.5">
+                                <i data-lucide="heart-handshake" class="w-3.5 h-3.5 text-djq-gold"></i>
+                                Sympath. & Invités
+                            </div>
+                            <div class="mt-1 flex items-baseline gap-1.5">
+                                <span id="kpi-symp-count" class="text-xl sm:text-2xl font-extrabold text-djq-goldDark">0</span>
+                                <span id="kpi-symp-detail" class="text-[11px] font-medium text-slate-500">0 symp. • 0 inv.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <nav class="flex space-x-1 bg-slate-100 p-1 rounded-xl overflow-x-auto" aria-label="Tabs">
+                        <button onclick="switchTab('kiosk')" id="tab-btn-kiosk" class="tab-btn flex items-center gap-2 px-3.5 py-2 text-sm font-semibold rounded-lg transition whitespace-nowrap bg-white text-djq-navy shadow-sm">
+                            <i data-lucide="pen-tool" class="w-4 h-4 text-djq-gold"></i> Borne / Émargement
+                        </button>
+                        <button onclick="switchTab('qr')" id="tab-btn-qr" class="tab-btn flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg transition whitespace-nowrap text-slate-600 hover:text-djq-navy">
+                            <i data-lucide="qr-code" class="w-4 h-4"></i> QR Code & Auto-pointage
+                        </button>
+                        <button onclick="switchTab('members')" id="tab-btn-members" class="tab-btn flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg transition whitespace-nowrap text-slate-600 hover:text-djq-navy">
+                            <i data-lucide="users" class="w-4 h-4"></i> Membres & Import CSV (<span id="tab-members-count">0</span>)
+                        </button>
+                        <button onclick="switchTab('stats')" id="tab-btn-stats" class="tab-btn flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg transition whitespace-nowrap text-slate-600 hover:text-djq-navy">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Statistiques & Assiduité
+                        </button>
+                    </nav>
+
+                    <div class="flex flex-wrap items-center gap-2 self-end md:self-auto">
+                        <button onclick="exportJSONBackup()" title="Sauvegarde complète JSON"
+                            class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold px-2.5 py-2 rounded-xl transition cursor-pointer">
+                            <i data-lucide="download-cloud" class="w-4 h-4 text-djq-navy"></i>
+                            <span class="hidden sm:inline">Backup JSON</span>
+                        </button>
+                        <label title="Restaurer une sauvegarde JSON"
+                            class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold px-2.5 py-2 rounded-xl transition cursor-pointer">
+                            <i data-lucide="upload-cloud" class="w-4 h-4 text-djq-goldDark"></i>
+                            <span class="hidden sm:inline">Restaurer</span>
+                            <input type="file" accept=".json" class="hidden" onchange="importJSONBackup(event)">
+                        </label>
+                        <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-djq-navy border border-slate-300 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Export CSV
+                        </button>
+                        <button onclick="printPDF()" class="inline-flex items-center gap-1.5 bg-djq-navy hover:bg-djq-navyLight text-white border border-djq-gold/40 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+                            <i data-lucide="printer" class="w-4 h-4 text-djq-goldLight"></i> Feuille PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+            <!-- TAB 1 : BORNE -->
+            <div id="tab-kiosk" class="tab-content space-y-5">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col lg:flex-row gap-3 justify-between items-stretch lg:items-center">
+                    <div class="relative flex-1 max-w-md">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+                        <input type="text" id="kiosk-search" oninput="renderKioskList()" placeholder="Rechercher par nom ou prénom..."
+                            class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-djq-gold focus:bg-white transition">
+                    </div>
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+                        <button onclick="setRoleFilter('ALL')" data-filter="ALL" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-djq-navy text-white transition cursor-pointer whitespace-nowrap">Tous</button>
+                        <button onclick="setRoleFilter('Membre actif')" data-filter="Membre actif" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap">Membre actif</button>
+                        <button onclick="setRoleFilter('Sympathisant')" data-filter="Sympathisant" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap">Sympathisant</button>
+                        <button onclick="setRoleFilter('Invité')" data-filter="Invité" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap">Invité</button>
+                        <span class="h-4 w-px bg-slate-200 mx-1"></span>
+                        <button onclick="setRoleFilter('PRESENT')" data-filter="PRESENT" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap">Présents</button>
+                        <button onclick="setRoleFilter('ABSENT')" data-filter="ABSENT" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap">Absents</button>
+                    </div>
+                    <button onclick="openQuickAddModal()"
+                        class="inline-flex items-center justify-center gap-1.5 bg-djq-goldBg hover:bg-amber-100/80 text-djq-navy font-bold text-xs px-3.5 py-2.5 rounded-xl border border-djq-gold/50 transition cursor-pointer whitespace-nowrap">
+                        <i data-lucide="user-plus" class="w-4 h-4 text-djq-goldDark"></i>
+                        + Ajouter un membre / invité
+                    </button>
+                </div>
+                <div id="kiosk-members-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- TAB 2 : QR -->
+            <div id="tab-qr" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div class="lg:col-span-7 bg-djq-navy text-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-djq-gold/60 flex flex-col items-center text-center">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-djq-gold/20 text-djq-goldLight border border-djq-gold/40 mb-4">
+                            <i data-lucide="cast" class="w-3.5 h-3.5"></i>
+                            Écran de projection — Daara Jazbul Qulub
+                        </span>
+                        <h3 class="text-2xl sm:text-3xl font-bold tracking-tight">Scannez pour émarger</h3>
+                        <p class="text-slate-300 text-sm mt-2 max-w-md">
+                            Scannez ce QR Code avec votre téléphone pour enregistrer votre présence à la rencontre hebdomadaire avec le code PIN ci-dessous.
+                        </p>
+                        <div class="bg-white p-5 rounded-2xl shadow-lg my-6 border-2 border-djq-gold flex flex-col items-center justify-center">
+                            <div id="qrcode-container"></div>
+                            <a id="qr-direct-link" href="#" target="_blank" class="mt-3 text-[11px] font-semibold text-djq-navy hover:text-djq-goldDark underline flex items-center gap-1">
+                                <i data-lucide="external-link" class="w-3 h-3"></i>
+                                Ouvrir la page de pointage mobile
+                            </a>
+                        </div>
+                        <div class="bg-djq-navyLight/90 border border-djq-gold/40 rounded-2xl px-6 py-4 w-full max-w-sm">
+                            <div class="text-xs uppercase tracking-wider text-djq-goldLight font-semibold">Code PIN de la rencontre</div>
+                            <div id="qr-display-pin" class="text-4xl font-mono font-extrabold tracking-[0.25em] text-white mt-1 pl-2">0000</div>
+                        </div>
+                        <div id="qr-sync-notice" class="mt-4 text-xs bg-white/10 border border-white/15 rounded-xl px-4 py-2.5 max-w-md text-slate-200"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3 : MEMBRES -->
+            <div id="tab-members" class="tab-content hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-5 space-y-6">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200">
+                            <h3 class="text-base font-bold text-djq-navy flex items-center gap-2 mb-4">
+                                <i data-lucide="user-plus" class="w-4 h-4 text-djq-gold"></i> Ajouter un membre manuellement
+                            </h3>
+                            <form onsubmit="handleAddMember(event)" class="space-y-3.5">
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Prénom *</label>
+                                        <input type="text" id="new-member-firstname" required placeholder="Ousmane" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nom *</label>
+                                        <input type="text" id="new-member-lastname" required placeholder="Diallo" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Statut dans l'association *</label>
+                                    <select id="new-member-role" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                                        <option value="Membre actif">Membre actif</option>
+                                        <option value="Sympathisant">Sympathisant</option>
+                                        <option value="Invité">Invité</option>
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Téléphone (optionnel)</label>
+                                        <input type="tel" id="new-member-phone" placeholder="06 12 34 56 78" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Email (optionnel)</label>
+                                        <input type="email" id="new-member-email" placeholder="membre@email.fr" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                                    </div>
+                                </div>
+                                <label class="flex items-center gap-2 text-xs text-slate-600 pt-1 cursor-pointer select-none">
+                                    <input type="checkbox" id="new-member-checkin-now" class="rounded border-slate-300 text-djq-navy focus:ring-djq-gold">
+                                    <span>Marquer présent(e) immédiatement sur la séance active</span>
+                                </label>
+                                <button type="submit" class="w-full bg-djq-navy hover:bg-djq-navyLight text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer">Enregistrer le membre</button>
+                            </form>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-3.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-base font-bold text-djq-navy flex items-center gap-2">
+                                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-djq-gold"></i> Importer une liste (.CSV)
+                                </h3>
+                                <button type="button" onclick="downloadCSVTemplate()" class="text-xs font-semibold text-djq-goldDark hover:text-djq-navy underline flex items-center gap-1 cursor-pointer">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Modèle CSV
+                                </button>
+                            </div>
+                            <p class="text-xs text-slate-500 leading-relaxed">
+                                Colonnes acceptées : <code class="bg-slate-100 px-1 py-0.5 rounded text-djq-navy">Prénom;Nom;Statut;Email;Téléphone</code>.<br>
+                                Statuts reconnus : <strong>Membre actif</strong>, <strong>Sympathisant</strong>, <strong>Invité</strong>.
+                            </p>
+                            <div id="csv-dropzone" onclick="document.getElementById('csv-file-input').click()"
+                                ondragover="handleCSVDragOver(event)" ondragleave="handleCSVDragLeave(event)" ondrop="handleCSVDrop(event)"
+                                class="border-2 border-dashed border-slate-300 hover:border-djq-gold bg-slate-50/70 hover:bg-djq-goldBg/40 rounded-2xl p-5 text-center transition cursor-pointer">
+                                <input type="file" id="csv-file-input" accept=".csv,.txt" class="hidden" onchange="handleCSVFileSelect(event)">
+                                <div class="w-10 h-10 rounded-full bg-white border border-slate-200 mx-auto flex items-center justify-center mb-2">
+                                    <i data-lucide="upload-cloud" class="w-5 h-5 text-djq-gold"></i>
+                                </div>
+                                <p class="text-xs font-semibold text-djq-navy">Cliquez pour choisir un fichier CSV ou glissez-le ici</p>
+                                <p class="text-[11px] text-slate-400 mt-1">Séparateurs virgule (,) ou point-virgule (;) détectés automatiquement</p>
+                            </div>
+                            <div id="csv-preview-box" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span id="csv-preview-summary" class="text-xs font-bold text-djq-navy">0 lignes détectées</span>
+                                    <button type="button" onclick="clearCSVPreview()" class="text-xs text-slate-400 hover:text-rose-600 cursor-pointer">Annuler</button>
+                                </div>
+                                <div id="csv-preview-list" class="max-h-36 overflow-y-auto divide-y divide-slate-200 bg-white rounded-lg border border-slate-200 text-xs"></div>
+                                <div class="flex items-center justify-between gap-2 pt-1">
+                                    <select id="csv-duplicate-mode" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-slate-700">
+                                        <option value="skip">Ignorer les doublons</option>
+                                        <option value="update">Mettre à jour les existants</option>
+                                    </select>
+                                    <button type="button" onclick="confirmCSVImport()" class="bg-djq-navy hover:bg-djq-navyLight text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">Valider l'import</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col">
+                        <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h3 class="text-base font-bold text-djq-navy">Annuaire des membres</h3>
+                                <p class="text-xs text-slate-500">Membres actifs, sympathisants et invités de Daara Jazbul Qulub</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="exportMembersDirectoryCSV()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-djq-navy bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl transition cursor-pointer">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Exporter annuaire
+                                </button>
+                                <span id="directory-count-badge" class="bg-djq-goldBg text-djq-goldDark border border-djq-gold/30 text-xs font-bold px-3 py-1 rounded-full">0 membres</span>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                        <th class="py-3 px-4">Membre</th>
+                                        <th class="py-3 px-4">Statut</th>
+                                        <th class="py-3 px-4 hidden sm:table-cell">Contact</th>
+                                        <th class="py-3 px-4 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="members-directory-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4 : STATS -->
+            <div id="tab-stats" class="tab-content hidden space-y-6">
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100">
+                        <h3 class="text-base font-bold text-djq-navy">Taux d'assiduité cumulé</h3>
+                        <p class="text-xs text-slate-500">Calculé sur l'ensemble des <span id="stats-total-sessions" class="font-semibold text-djq-navy">0</span> rencontres enregistrées</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-3.5 px-5">Membre</th>
+                                    <th class="py-3.5 px-4">Statut</th>
+                                    <th class="py-3.5 px-4 text-center">Rencontres suivies</th>
+                                    <th class="py-3.5 px-5 w-1/3">Taux de participation</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stats-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="bg-white border-t border-slate-200 mt-12 py-4">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                    <span class="font-semibold text-djq-navy">Daara Jazbul Qulub</span><span>•</span><span>Éduquer • Élever • Unir les cœurs</span>
+                </div>
+                <button onclick="logoutAdmin()" class="text-slate-400 hover:text-rose-600 underline transition cursor-pointer">Se déconnecter</button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ===================== PAGE MOBILE (?checkin=1) ===================== -->
+    <div id="mobile-checkin-view" class="hidden min-h-screen bg-slate-100 flex flex-col no-print">
+        <header class="bg-djq-navy text-white px-4 py-4 border-b-2 border-djq-gold shadow-md">
+            <div class="max-w-md mx-auto flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-white p-0.5 ring-2 ring-djq-gold flex items-center justify-center shrink-0">
+                        <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="60" cy="60" r="56" fill="#FFFFFF" stroke="#0B2244" stroke-width="4"/>
+                            <circle cx="60" cy="60" r="51" fill="none" stroke="#C8963E" stroke-width="2"/>
+                            <rect x="54" y="42" width="12" height="34" fill="#F3EFE6" stroke="#0B2244" stroke-width="1.5"/>
+                            <polygon points="49,33 71,33 68,42 52,42" fill="#FFFFFF" stroke="#0B2244" stroke-width="1.5"/>
+                            <path d="M55.5,22 Q60,13 64.5,22 Z" fill="#C8963E" stroke="#0B2244" stroke-width="1"/>
+                            <path d="M22,82 Q60,71 98,82" fill="none" stroke="#0B2244" stroke-width="2.5"/>
+                            <path d="M60,78 C51,74 42,74 37,77 L40,67 C46,65 53,66 60,70 Z" fill="#FFFFFF" stroke="#0B2244" stroke-width="1.5"/>
+                            <path d="M60,78 C69,74 78,74 83,77 L80,67 C74,65 67,66 60,70 Z" fill="#FFFFFF" stroke="#0B2244" stroke-width="1.5"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-sm font-extrabold uppercase tracking-wide">Daara Jazbul Qulub</h1>
+                        <p class="text-[11px] text-djq-goldLight">Pointage Membre</p>
+                    </div>
+                </div>
+                <span id="mob-cloud-badge" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">Connexion...</span>
+            </div>
+        </header>
+
+        <main class="flex-1 max-w-md w-full mx-auto p-4 space-y-4">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200">
+                <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+                    <span id="mob-session-date"></span>
+                    <span id="mob-session-location"></span>
+                </div>
+                <h2 id="mob-session-title" class="text-base font-bold text-djq-navy">Chargement de la rencontre...</h2>
+            </div>
+
+            <div id="mob-success-card" class="hidden bg-white rounded-3xl p-6 border-2 border-emerald-400 shadow-md text-center space-y-3">
+                <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
+                    <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-lg font-extrabold text-djq-navy">Présence enregistrée !</h3>
+                <p id="mob-success-msg" class="text-sm text-slate-600"></p>
+                <button type="button" onclick="resetMobileCheckinForm()" class="mt-2 text-xs font-semibold text-djq-navy underline cursor-pointer">
+                    Enregistrer une autre personne (Invité / Famille)
+                </button>
+            </div>
+
+            <form id="mob-standalone-form" onsubmit="handleStandaloneMobileSubmit(event)" class="bg-white rounded-3xl p-5 border border-slate-200 space-y-4">
+                <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+                    <button type="button" id="mob-mode-member-btn" onclick="setMobileFormMode('member')" class="flex-1 py-2 rounded-lg bg-white text-djq-navy shadow-xs transition cursor-pointer">Membre / Sympathisant</button>
+                    <button type="button" id="mob-mode-guest-btn" onclick="setMobileFormMode('guest')" class="flex-1 py-2 rounded-lg text-slate-600 transition cursor-pointer">Nouvel Invité</button>
+                </div>
+
+                <div id="mob-existing-fields">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Votre nom *</label>
+                    <select id="mob-member-select" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                        <option value="">-- Sélectionnez votre nom --</option>
+                    </select>
+                </div>
+
+                <div id="mob-guest-fields" class="hidden grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Prénom *</label>
+                        <input type="text" id="mob-guest-firstname" placeholder="Prénom" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nom *</label>
+                        <input type="text" id="mob-guest-lastname" placeholder="Nom" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Code PIN de la séance *</label>
+                    <input type="text" id="mob-pin-input" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" required placeholder="4 chiffres"
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-center font-mono text-xl font-bold tracking-[0.25em] focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-xs font-semibold text-slate-700">Signature au doigt (optionnel)</label>
+                        <button type="button" onclick="clearMobileCanvas()" class="text-xs font-medium text-rose-600 cursor-pointer">Effacer</button>
+                    </div>
+                    <div class="signature-pad-container border-2 border-dashed border-djq-gold/60 rounded-2xl bg-slate-50 relative overflow-hidden">
+                        <canvas id="mob-signature-canvas" class="w-full h-36 block"></canvas>
+                        <div id="mob-sig-placeholder" class="absolute inset-0 flex items-center justify-center pointer-events-none text-slate-400 text-xs">Signez ici avec votre doigt</div>
+                    </div>
+                </div>
+
+                <div id="mob-error-box" class="hidden text-xs p-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-medium"></div>
+
+                <button type="submit" id="mob-submit-btn"
+                    class="w-full bg-djq-navy hover:bg-djq-navyLight text-white font-bold py-3.5 rounded-xl text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2 border border-djq-gold/50">
+                    <i data-lucide="check" class="w-4 h-4 text-djq-goldLight"></i> Valider ma présence
+                </button>
+            </form>
+        </main>
+    </div>
+
+    <!-- ===================== ZONE D'IMPRESSION PDF ===================== -->
+    <div id="print-area" class="print-only">
+        <div class="print-page">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #C8963E; padding-bottom:10px; margin-bottom:14px;">
+                <div>
+                    <div style="font-size:20pt; font-weight:800; color:#0B2244; text-transform:uppercase; letter-spacing:1px;">Daara Jazbul Qulub</div>
+                    <div style="font-size:10pt; color:#9E7226;">Éduquer • Élever • Unir les cœurs</div>
+                </div>
+                <div style="text-align:right; font-size:9pt; color:#475569;">
+                    Feuille de présence<br>Générée le <span id="print-generated-date"></span><br>PIN : <span id="print-pin"></span>
+                </div>
+            </div>
+            <h2 id="print-session-title" style="font-size:14pt; font-weight:700; color:#0B2244; margin:0 0 6px 0;"></h2>
+            <div style="font-size:10pt; color:#334155; margin-bottom:4px;"><strong>Date :</strong> <span id="print-session-date"></span> &nbsp;•&nbsp; <strong>Lieu :</strong> <span id="print-session-location"></span></div>
+            <div style="font-size:10pt; color:#334155; margin-bottom:14px;"><strong>Présents :</strong> <span id="print-session-stats"></span></div>
+            <table>
+                <thead>
+                    <tr><th>Nom & Prénom</th><th>Statut</th><th>Présence</th><th>Heure</th><th>Signature</th></tr>
+                </thead>
+                <tbody id="print-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ===================== MODALES ===================== -->
+
+    <div id="signature-modal" class="fixed inset-0 z-50 hidden bg-djq-navyDark/70 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-djq-navy text-white border-b-2 border-djq-gold flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] font-semibold text-djq-goldLight uppercase tracking-wider">Émargement en rencontre</span>
+                    <h3 id="sig-modal-member-name" class="text-lg font-bold text-white">Nom du membre</h3>
+                </div>
+                <button onclick="closeSignatureModal()" class="p-2 text-slate-300 hover:text-white rounded-xl hover:bg-white/10 transition cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-semibold text-slate-700">Signez dans le cadre ci-dessous :</label>
+                        <button type="button" onclick="clearSignatureCanvas()" class="text-xs font-medium text-rose-600 hover:text-rose-700 flex items-center gap-1 cursor-pointer">
+                            <i data-lucide="eraser" class="w-3.5 h-3.5"></i> Effacer
+                        </button>
+                    </div>
+                    <div class="signature-pad-container border-2 border-dashed border-djq-gold/60 rounded-2xl bg-slate-50/70 relative overflow-hidden">
+                        <canvas id="signature-canvas" class="w-full h-44 block cursor-crosshair"></canvas>
+                        <div id="sig-placeholder" class="absolute inset-0 flex items-center justify-center pointer-events-none text-slate-400 text-xs">Dessinez votre signature avec le doigt ou la souris</div>
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+                    <button type="button" onclick="confirmCheckIn(false)" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer">Valider sans signature</button>
+                    <button type="button" onclick="confirmCheckIn(true)" class="flex-1 bg-djq-navy hover:bg-djq-navyLight text-white font-semibold py-2.5 px-4 rounded-xl text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-1.5 border border-djq-gold/40">
+                        <i data-lucide="check-circle" class="w-4 h-4 text-djq-goldLight"></i> Signer et valider
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="new-session-modal" class="fixed inset-0 z-50 hidden bg-djq-navyDark/70 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-djq-navy text-white border-b-2 border-djq-gold flex items-center justify-between">
+                <h3 class="text-lg font-bold">Créer une rencontre hebdomadaire</h3>
+                <button onclick="closeNewSessionModal()" class="p-2 text-slate-300 hover:text-white rounded-xl hover:bg-white/10 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleCreateSession(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Titre / Thème de la rencontre *</label>
+                    <input type="text" id="session-form-title" required placeholder="Ex: Rencontre hebdomadaire — Cercle d'étude & projets" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Date *</label>
+                        <input type="date" id="session-form-date" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Code PIN (4 chiffres) *</label>
+                        <input type="text" id="session-form-pin" maxlength="4" pattern="[0-9]{4}" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Lieu / Salle *</label>
+                    <input type="text" id="session-form-location" required placeholder="Ex: Siège Daara Jazbul Qulub" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeNewSessionModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">Annuler</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-djq-navy hover:bg-djq-navyLight text-white cursor-pointer">Créer la rencontre</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="quick-add-modal" class="fixed inset-0 z-50 hidden bg-djq-navyDark/70 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-djq-navy text-white border-b-2 border-djq-gold flex items-center justify-between">
+                <h3 class="text-base font-bold">Ajouter & émarger</h3>
+                <button onclick="closeQuickAddModal()" class="p-2 text-slate-300 hover:text-white rounded-xl cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleQuickAddMember(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Prénom *</label>
+                        <input type="text" id="quick-firstname" required placeholder="Mamadou" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nom *</label>
+                        <input type="text" id="quick-lastname" required placeholder="Ndiaye" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Statut *</label>
+                    <select id="quick-role" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                        <option value="Invité">Invité</option>
+                        <option value="Sympathisant">Sympathisant</option>
+                        <option value="Membre actif">Membre actif</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-djq-navy hover:bg-djq-navyLight text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer">Enregistrer et marquer présent</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="edit-member-modal" class="fixed inset-0 z-50 hidden bg-djq-navyDark/70 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-djq-navy text-white border-b-2 border-djq-gold flex items-center justify-between">
+                <h3 class="text-base font-bold">Modifier la fiche membre</h3>
+                <button onclick="closeEditMemberModal()" class="p-2 text-slate-300 hover:text-white rounded-xl cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleSaveEditMember(event)" class="p-6 space-y-4">
+                <input type="hidden" id="edit-member-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Prénom *</label>
+                        <input type="text" id="edit-member-firstname" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nom *</label>
+                        <input type="text" id="edit-member-lastname" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Statut *</label>
+                    <select id="edit-member-role" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                        <option value="Membre actif">Membre actif</option>
+                        <option value="Sympathisant">Sympathisant</option>
+                        <option value="Invité">Invité</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Téléphone</label>
+                        <input type="tel" id="edit-member-phone" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                        <input type="email" id="edit-member-email" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-djq-gold">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditMemberModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">Annuler</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-djq-navy hover:bg-djq-navyLight text-white cursor-pointer">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="cloud-modal" class="fixed inset-0 z-50 hidden bg-djq-navyDark/70 flex items-center justify-center p-4 no-print overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+            <div class="px-6 py-4 bg-djq-navy text-white border-b-2 border-djq-gold flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="cloud" class="w-5 h-5 text-djq-goldLight"></i>
+                    <h3 class="text-base sm:text-lg font-bold">Synchronisation Cloud Temps Réel</h3>
+                </div>
+                <button onclick="closeCloudModal()" class="p-2 text-slate-300 hover:text-white rounded-xl hover:bg-white/10 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+                <div id="cloud-modal-status-banner" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+                    <div class="text-xs">
+                        <div class="font-bold text-amber-900" id="cloud-modal-status-title">Connexion...</div>
+                        <div class="text-amber-700 mt-0.5" id="cloud-modal-status-desc"></div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2 text-xs text-slate-600">
+                    <div class="font-bold text-djq-navy flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-djq-gold"></i> Compte administrateur
+                    </div>
+                    <p>Connecté en tant que <strong id="cloud-modal-user-email" class="text-djq-navy"></strong>.</p>
+                    <p class="leading-relaxed">Les données sont stockées dans Firebase et protégées par les règles de sécurité Firestore : seuls les comptes administrateurs autorisés peuvent consulter les coordonnées, les codes PIN et les signatures. Les participants ne peuvent qu'enregistrer leur présence avec le code PIN de la séance.</p>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="button" onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition cursor-pointer">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> Se déconnecter
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== JAVASCRIPT ===================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth, signInAnonymously, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+            sendPasswordResetEmail, sendEmailVerification
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const STORAGE_KEY = 'daara_jazbul_qulub_attendance_v1';
+        // Doit correspondre au chemin utilisé dans firestore.rules
+        const APP_NAMESPACE = 'daara-jazbul-qulub';
+
+        // ============================================================
+        // Configuration Firebase (Console Firebase > Paramètres du projet).
+        // Ces valeurs ne sont PAS secrètes : la sécurité repose sur
+        // l'authentification et sur les règles Firestore (firestore.rules).
+        // ============================================================
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyA--LvMm-THfhJz5z0GcFL0UFp8fRZQldo",
+            authDomain: "presence-jq.firebaseapp.com",
+            projectId: "presence-jq",
+            storageBucket: "presence-jq.firebasestorage.app",
+            messagingSenderId: "869428758713",
+            appId: "1:869428758713:web:fd5f4725269a1f9b1af368",
+            measurementId: "G-Y6YZ1HSWG9"
+        };
+
+        // ---------- Validation des données (anti-injection) ----------
+        const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+        const SAFE_SIG = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+        const EMPTY_STATE = () => ({ members: [], sessions: [], activeSessionId: null });
+        function safeSignature(sig) { return (typeof sig === 'string' && SAFE_SIG.test(sig)) ? sig : null; }
+        function newId(prefix) {
+            const rand = (window.crypto && crypto.randomUUID)
+                ? crypto.randomUUID().replace(/-/g, '')
+                : Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+            return `${prefix}_${rand}`;
+        }
+        function generatePin() {
+            const arr = new Uint32Array(1);
+            crypto.getRandomValues(arr);
+            return String(1000 + (arr[0] % 9000));
+        }
+
+        // ---------- Mode d'affichage (admin / mobile) ----------
+        const urlParams = new URLSearchParams(window.location.search);
+        const isMobileCheckinMode = urlParams.get('checkin') === '1';
+        const urlSessionIdRaw = urlParams.get('session') || '';
+        const urlSessionId = SAFE_ID.test(urlSessionIdRaw) ? urlSessionIdRaw : null;
+        let mobileFormMode = 'member';
+
+        // ---------- État ----------
+        let appState = isMobileCheckinMode
+            ? { members: [], sessions: [], activeSessionId: urlSessionId }
+            : EMPTY_STATE();
+        let currentRoleFilter = 'ALL';
+        let activeTab = 'kiosk';
+        let currentSigningMemberId = null;
+        let parsedCSVPreview = [];
+
+        // Firebase
+        let fbApp = null, fbDb = null, fbAuth = null, fbUser = null;
+        let isCloudConnected = false;
+        let unsubscribers = [];
+        let cloudMembersPub = new Map(), cloudMembersPriv = new Map();
+        let cloudSessionsPub = new Map(), cloudSessionsPriv = new Map();
+        let cloudAttendancesFlat = [];
+        let legacyMigrationDone = { members: false, sessions: false };
+        let adminAccessDenied = false;
+
+        // Canvas
+        let canvas, ctx, isDrawing = false, hasDrawnSignature = false;
+        let mobCanvas, mobCtx, isMobDrawing = false, hasMobDrawnSignature = false;
+
+        // ---------- Utilitaires ----------
+        function esc(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        function getPublicCollection(colName) { return collection(fbDb, 'artifacts', APP_NAMESPACE, 'public', 'data', colName); }
+        function getPublicDoc(colName, docId) { return doc(fbDb, 'artifacts', APP_NAMESPACE, 'public', 'data', colName, docId); }
+
+        function normalizeRole(rawRole) {
+            if (!rawRole) return 'Membre actif';
+            const cleaned = String(rawRole).trim().toLowerCase();
+            if (cleaned.includes('sympath')) return 'Sympathisant';
+            if (cleaned.includes('invit')) return 'Invité';
+            return 'Membre actif';
+        }
+        function getActiveSession() {
+            const found = appState.sessions.find(s => s.id === appState.activeSessionId);
+            if (found) return found;
+            return isMobileCheckinMode ? null : (appState.sessions[0] || null);
+        }
+        function formatDateFR(dateStr) {
+            if (!dateStr) return '';
+            const [y, m, d] = dateStr.split('-');
+            const months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+            return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]} ${y}`;
+        }
+        function getCurrentTimeHHMM() { return new Date().toTimeString().slice(0, 5); }
+        function getRoleBadgeHTML(role) {
+            if (role === 'Membre actif') return `<span class="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-blue-50 text-djq-navy border border-blue-200">Membre actif</span>`;
+            if (role === 'Sympathisant') return `<span class="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-djq-goldBg text-djq-goldDark border border-djq-gold/40">Sympathisant</span>`;
+            return `<span class="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">Invité</span>`;
+        }
+
+        // Nettoie un état (cache local ou sauvegarde JSON importée)
+        function sanitizeState(raw) {
+            if (!raw || !Array.isArray(raw.members) || !Array.isArray(raw.sessions)) return null;
+            const st = EMPTY_STATE();
+            st.members = raw.members
+                .filter(m => m && SAFE_ID.test(String(m.id)))
+                .map(m => ({
+                    id: String(m.id),
+                    firstName: String(m.firstName || '').slice(0, 60),
+                    lastName: String(m.lastName || '').slice(0, 60),
+                    role: normalizeRole(m.role),
+                    email: String(m.email || '').slice(0, 120),
+                    phone: String(m.phone || '').slice(0, 40)
+                }));
+            st.sessions = raw.sessions
+                .filter(s => s && SAFE_ID.test(String(s.id)))
+                .map(s => {
+                    const attendances = {};
+                    Object.entries(s.attendances || {}).forEach(([mid, a]) => {
+                        if (SAFE_ID.test(mid) && a) attendances[mid] = { time: String(a.time || '').slice(0, 5), signature: safeSignature(a.signature) };
+                    });
+                    return {
+                        id: String(s.id),
+                        title: String(s.title || 'Rencontre hebdomadaire').slice(0, 150),
+                        date: /^\d{4}-\d{2}-\d{2}$/.test(String(s.date)) ? String(s.date) : '',
+                        location: String(s.location || '').slice(0, 150),
+                        pin: /^\d{4}$/.test(String(s.pin)) ? String(s.pin) : generatePin(),
+                        attendances
+                    };
+                });
+            st.activeSessionId = st.sessions.some(s => s.id === raw.activeSessionId) ? raw.activeSessionId : (st.sessions[0]?.id || null);
+            return st;
+        }
+
+        // ---------- Stockage local (cache de l'admin connecté) ----------
+        function loadLocalState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const clean = sanitizeState(JSON.parse(saved));
+                    if (clean) return clean;
+                }
+            } catch (e) { console.error('Erreur lecture localStorage:', e); }
+            return EMPTY_STATE();
+        }
+        function saveLocalState() {
+            if (isMobileCheckinMode || !fbUser) return; // le téléphone ne stocke rien
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
+            catch (e) { console.warn('Stockage local saturé'); }
+        }
+        function clearLocalState() {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem('daara_jazbul_qulub_fb_config_v1'); // ancienne version
+            } catch (e) {}
+        }
+
+        // ---------- Démarrage ----------
+        window.addEventListener('DOMContentLoaded', async () => {
+            fbApp = initializeApp(FIREBASE_CONFIG);
+            fbAuth = getAuth(fbApp);
+            fbDb = getFirestore(fbApp);
+
+            if (isMobileCheckinMode) {
+                document.getElementById('admin-app').classList.add('hidden');
+                document.getElementById('login-view').classList.add('hidden');
+                document.getElementById('mobile-checkin-view').classList.remove('hidden');
+                initMobileSignatureCanvas();
+                renderAll();
+                lucide.createIcons();
+                await startPhoneMode();
+            } else {
+                initSignatureCanvas();
+                lucide.createIcons();
+                onAuthStateChanged(fbAuth, handleAdminAuthChange);
+            }
+        });
+
+        function stopListeners() {
+            unsubscribers.forEach(u => { try { u(); } catch (e) {} });
+            unsubscribers = [];
+        }
+        function toMap(snap) { const m = new Map(); snap.forEach(d => m.set(d.id, d.data())); return m; }
+
+        // ============================================================
+        // MODE TÉLÉPHONE : connexion anonyme, droits minimaux
+        // ============================================================
+        async function startPhoneMode() {
+            if (!urlSessionId) {
+                updateCloudStatusUI(false);
+                document.getElementById('mob-session-title').textContent = 'Lien invalide';
+                showMobileError('Lien de pointage invalide. Rescannez le QR Code affiché en salle.');
+                return;
+            }
+            try {
+                await fbAuth.authStateReady();
+                fbUser = fbAuth.currentUser || (await signInAnonymously(fbAuth)).user;
+                isCloudConnected = true;
+                updateCloudStatusUI(true);
+                startPhoneListeners();
+            } catch (err) {
+                console.error('Erreur connexion Firebase:', err);
+                isCloudConnected = false;
+                updateCloudStatusUI(false);
+                const hint = (err && err.code === 'auth/operation-not-allowed')
+                    ? "La connexion « Anonyme » n'est pas activée (Firebase > Authentication)."
+                    : 'Vérifiez votre connexion internet puis rechargez la page.';
+                showMobileError('Connexion impossible. ' + hint);
+            }
+        }
+
+        function startPhoneListeners() {
+            stopListeners();
+            unsubscribers.push(onSnapshot(getPublicCollection('members'), (snap) => {
+                cloudMembersPub = toMap(snap);
+                rebuildFromCloud();
+                renderAll();
+            }, (err) => { console.error(err); showMobileError('Impossible de charger la liste des membres.'); }));
+
+            unsubscribers.push(onSnapshot(getPublicDoc('sessions', urlSessionId), (d) => {
+                cloudSessionsPub = new Map();
+                if (d.exists()) {
+                    cloudSessionsPub.set(d.id, d.data());
+                } else {
+                    document.getElementById('mob-session-title').textContent = 'Séance introuvable';
+                    showMobileError("Cette séance n'existe pas ou a été supprimée.");
+                }
+                rebuildFromCloud();
+                renderAll();
+            }, (err) => { console.error(err); showMobileError('Impossible de charger la séance.'); }));
+        }
+
+        // Écriture d'un pointage depuis un téléphone (le PIN est vérifié par les règles Firestore)
+        async function submitPhoneCheckin({ sessionId, memberId, guest, pin, att }) {
+            const batch = writeBatch(fbDb);
+            if (guest) {
+                batch.set(getPublicDoc('members', memberId), {
+                    firstName: guest.firstName, lastName: guest.lastName, role: 'Invité', sessionId
+                });
+            }
+            batch.set(getPublicDoc('attendances', `${sessionId}_${memberId}`), {
+                sessionId, memberId, time: att.time, signature: att.signature || null, updatedAt: Date.now(), pin
+            });
+            await batch.commit();
+        }
+
+        // ============================================================
+        // MODE ADMINISTRATEUR : email + mot de passe
+        // ============================================================
+        async function handleAdminAuthChange(user) {
+            stopListeners();
+            if (user && user.isAnonymous) {          // ancienne session anonyme sur ce navigateur
+                await signOut(fbAuth);
+                return;
+            }
+            if (!user) {
+                fbUser = null;
+                isCloudConnected = false;
+                showLoginView();
+                return;
+            }
+            if (!user.emailVerified) {
+                try { await sendEmailVerification(user); } catch (e) { console.warn(e); }
+                const email = user.email;
+                await signOut(fbAuth);
+                showLoginError(`Adresse non vérifiée. Un email de vérification a été envoyé à ${email} : cliquez sur le lien reçu, puis reconnectez-vous.`);
+                return;
+            }
+
+            fbUser = user;
+            adminAccessDenied = false;
+            legacyMigrationDone = { members: false, sessions: false };
+            appState = loadLocalState();
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('admin-app').classList.remove('hidden');
+            document.getElementById('cloud-modal-user-email').textContent = user.email || '';
+            isCloudConnected = true;
+            updateCloudStatusUI(true);
+            renderAll();
+            startAdminListeners();
+        }
+
+        function onAdminSnapshotError(label) {
+            return (err) => {
+                console.error(`Erreur lecture ${label}:`, err);
+                if (err && err.code === 'permission-denied') {
+                    if (adminAccessDenied) return;
+                    adminAccessDenied = true;
+                    const email = fbUser?.email || '';
+                    stopListeners();
+                    clearLocalState();
+                    signOut(fbAuth);
+                    showLoginError(`Le compte ${email} n'est pas autorisé comme administrateur. Ajoutez-le à la liste des administrateurs dans les règles Firestore.`);
+                } else {
+                    isCloudConnected = false;
+                    updateCloudStatusUI(false);
+                    showToast(`Erreur de synchronisation (${label}).`, 'error');
+                }
+            };
+        }
+
+        function startAdminListeners() {
+            stopListeners();
+            const sub = (col, onSnap) => unsubscribers.push(onSnapshot(getPublicCollection(col), onSnap, onAdminSnapshotError(col)));
+            sub('members', (snap) => { cloudMembersPub = toMap(snap); migrateLegacyMembers(); refreshFromCloud(); });
+            sub('members_private', (snap) => { cloudMembersPriv = toMap(snap); refreshFromCloud(); });
+            sub('sessions', (snap) => { cloudSessionsPub = toMap(snap); migrateLegacySessions(); refreshFromCloud(); });
+            sub('sessions_private', (snap) => { cloudSessionsPriv = toMap(snap); refreshFromCloud(); });
+            sub('attendances', (snap) => {
+                cloudAttendancesFlat = [];
+                snap.forEach(d => cloudAttendancesFlat.push({ id: d.id, ...d.data() }));
+                refreshFromCloud();
+            });
+        }
+
+        function refreshFromCloud() {
+            rebuildFromCloud();
+            saveLocalState();
+            renderAll();
+        }
+
+        // Reconstruit appState à partir des données Firestore (source de vérité)
+        function rebuildFromCloud() {
+            const members = [];
+            cloudMembersPub.forEach((pub, id) => {
+                if (!SAFE_ID.test(id)) return;
+                const priv = cloudMembersPriv.get(id) || {};
+                members.push({
+                    id,
+                    firstName: String(pub.firstName || ''), lastName: String(pub.lastName || ''),
+                    role: normalizeRole(pub.role),
+                    email: String(priv.email ?? pub.email ?? ''), phone: String(priv.phone ?? pub.phone ?? '')
+                });
+            });
+            members.sort((a, b) => a.lastName.localeCompare(b.lastName));
+
+            const sessions = [];
+            cloudSessionsPub.forEach((pub, id) => {
+                if (!SAFE_ID.test(id)) return;
+                const priv = cloudSessionsPriv.get(id) || {};
+                sessions.push({
+                    id,
+                    title: String(pub.title || 'Rencontre hebdomadaire'), date: String(pub.date || ''),
+                    location: String(pub.location || ''), pin: String(priv.pin ?? pub.pin ?? ''),
+                    attendances: {}
+                });
+            });
+            sessions.sort((a, b) => b.date.localeCompare(a.date));
+
+            cloudAttendancesFlat.forEach(att => {
+                const target = sessions.find(s => s.id === att.sessionId);
+                if (target && typeof att.memberId === 'string' && SAFE_ID.test(att.memberId)) {
+                    target.attendances[att.memberId] = { time: String(att.time || ''), signature: safeSignature(att.signature) };
+                }
+            });
+
+            appState.members = members;
+            appState.sessions = sessions;
+            if (isMobileCheckinMode) {
+                appState.activeSessionId = urlSessionId;
+            } else if (sessions.length > 0 && !sessions.some(s => s.id === appState.activeSessionId)) {
+                appState.activeSessionId = sessions[0].id;
+            }
+        }
+
+        // Écrit des opérations par lots (limite Firestore : 500 écritures par lot)
+        async function commitInChunks(ops, writesPerOp = 1) {
+            const perBatch = Math.max(1, Math.floor(450 / writesPerOp));
+            for (let i = 0; i < ops.length; i += perBatch) {
+                const batch = writeBatch(fbDb);
+                ops.slice(i, i + perBatch).forEach(op => op(batch));
+                await batch.commit();
+            }
+        }
+
+        // Ancien format : email/téléphone dans "members" et PIN dans "sessions" (lisibles par tous).
+        // On les déplace automatiquement dans les collections privées.
+        async function migrateLegacyMembers() {
+            if (legacyMigrationDone.members) return;
+            const legacy = [...cloudMembersPub].filter(([id, d]) => SAFE_ID.test(id) && ('email' in d || 'phone' in d));
+            legacyMigrationDone.members = true;
+            if (legacy.length === 0) return;
+            try {
+                await commitInChunks(legacy.map(([id, d]) => (batch) => {
+                    batch.set(getPublicDoc('members_private', id), { email: String(d.email || ''), phone: String(d.phone || '') }, { merge: true });
+                    batch.set(getPublicDoc('members', id), { firstName: String(d.firstName || ''), lastName: String(d.lastName || ''), role: normalizeRole(d.role) });
+                }), 2);
+                showToast(`Sécurisation : ${legacy.length} fiche(s) membre passée(s) au nouveau format.`, 'info');
+            } catch (e) { legacyMigrationDone.members = false; console.error('Migration membres:', e); }
+        }
+        async function migrateLegacySessions() {
+            if (legacyMigrationDone.sessions) return;
+            const legacy = [...cloudSessionsPub].filter(([id, d]) => SAFE_ID.test(id) && 'pin' in d);
+            legacyMigrationDone.sessions = true;
+            if (legacy.length === 0) return;
+            try {
+                await commitInChunks(legacy.map(([id, d]) => (batch) => {
+                    const pin = /^\d{4}$/.test(String(d.pin)) ? String(d.pin) : generatePin();
+                    batch.set(getPublicDoc('sessions_private', id), { pin });
+                    batch.set(getPublicDoc('sessions', id), { title: String(d.title || ''), date: String(d.date || ''), location: String(d.location || '') });
+                }), 2);
+                showToast(`Sécurisation : ${legacy.length} séance(s) passée(s) au nouveau format (PIN protégé).`, 'info');
+            } catch (e) { legacyMigrationDone.sessions = false; console.error('Migration séances:', e); }
+        }
+
+        // ---------- Écritures admin ----------
+        function memberPublicData(m) { return { firstName: m.firstName, lastName: m.lastName, role: normalizeRole(m.role) }; }
+        function memberPrivateData(m) { return { email: m.email || '', phone: m.phone || '' }; }
+        function sessionPublicData(s) { return { title: s.title, date: s.date, location: s.location }; }
+        function attendanceData(sessionId, memberId, att) {
+            return { sessionId, memberId, time: att.time, signature: att.signature || null, updatedAt: Date.now() };
+        }
+        function ensureOnline() {
+            if (isCloudConnected && fbUser) return true;
+            showToast('Connexion au Cloud indisponible : modification non enregistrée.', 'error');
+            return false;
+        }
+
+        async function syncMemberToCloud(member) {
+            if (!ensureOnline()) return false;
+            try {
+                const batch = writeBatch(fbDb);
+                batch.set(getPublicDoc('members', member.id), memberPublicData(member));
+                batch.set(getPublicDoc('members_private', member.id), memberPrivateData(member));
+                await batch.commit();
+                return true;
+            } catch (e) { console.error('Erreur sync membre:', e); showToast('Erreur de synchronisation (membre).', 'error'); return false; }
+        }
+        async function deleteMemberFromCloud(memberId) {
+            if (!ensureOnline()) return false;
+            try {
+                const batch = writeBatch(fbDb);
+                batch.delete(getPublicDoc('members', memberId));
+                batch.delete(getPublicDoc('members_private', memberId));
+                await batch.commit();
+                return true;
+            } catch (e) { console.error(e); showToast('Erreur de synchronisation (suppression).', 'error'); return false; }
+        }
+        async function syncSessionToCloud(session) {
+            if (!ensureOnline()) return false;
+            try {
+                const batch = writeBatch(fbDb);
+                batch.set(getPublicDoc('sessions', session.id), sessionPublicData(session));
+                batch.set(getPublicDoc('sessions_private', session.id), { pin: session.pin });
+                await batch.commit();
+                return true;
+            } catch (e) { console.error('Erreur sync séance:', e); showToast('Erreur de synchronisation (séance).', 'error'); return false; }
+        }
+        async function syncAttendanceToCloud(sessionId, memberId, att) {
+            if (!ensureOnline()) return false;
+            try {
+                await setDoc(getPublicDoc('attendances', `${sessionId}_${memberId}`), attendanceData(sessionId, memberId, att));
+                return true;
+            } catch (e) { console.error('Erreur sync émargement:', e); showToast('Erreur de synchronisation (émargement).', 'error'); return false; }
+        }
+        async function deleteAttendanceFromCloud(sessionId, memberId) {
+            if (!ensureOnline()) return false;
+            try {
+                const batch = writeBatch(fbDb);
+                batch.delete(getPublicDoc('attendances', `${sessionId}_${memberId}`));
+                await batch.commit();
+                return true;
+            } catch (e) { console.error(e); showToast('Erreur de synchronisation (annulation).', 'error'); return false; }
+        }
+
+        // Envoie tout l'état (ex. après import d'une sauvegarde JSON)
+        async function pushAllToCloud(state) {
+            if (!ensureOnline()) return false;
+            const ops = [];
+            state.members.forEach(m => ops.push(b => {
+                b.set(getPublicDoc('members', m.id), memberPublicData(m));
+                b.set(getPublicDoc('members_private', m.id), memberPrivateData(m));
+            }));
+            state.sessions.forEach(s => {
+                ops.push(b => {
+                    b.set(getPublicDoc('sessions', s.id), sessionPublicData(s));
+                    b.set(getPublicDoc('sessions_private', s.id), { pin: s.pin });
+                });
+                Object.entries(s.attendances || {}).forEach(([memberId, att]) => ops.push(b => {
+                    b.set(getPublicDoc('attendances', `${s.id}_${memberId}`), attendanceData(s.id, memberId, att));
+                }));
+            });
+            try {
+                await commitInChunks(ops, 2);
+                return true;
+            } catch (e) {
+                console.error('Erreur envoi Cloud:', e);
+                showToast("Erreur lors de l'envoi vers Firestore.", 'error');
+                return false;
+            }
+        }
+
+        // ---------- Écran de connexion ----------
+        function showLoginView() {
+            document.getElementById('admin-app').classList.add('hidden');
+            document.getElementById('login-view').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function showLoginError(msg) {
+            const box = document.getElementById('login-error');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+            document.getElementById('login-info').classList.add('hidden');
+        }
+        function showLoginInfo(msg) {
+            const box = document.getElementById('login-info');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+            document.getElementById('login-error').classList.add('hidden');
+        }
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            document.getElementById('login-error').classList.add('hidden');
+            document.getElementById('login-info').classList.add('hidden');
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const btn = document.getElementById('login-submit-btn');
+            btn.disabled = true;
+            try {
+                await signInWithEmailAndPassword(fbAuth, email, password);
+                document.getElementById('login-password').value = '';
+            } catch (err) {
+                const messages = {
+                    'auth/invalid-credential': 'Email ou mot de passe incorrect.',
+                    'auth/wrong-password': 'Email ou mot de passe incorrect.',
+                    'auth/user-not-found': 'Email ou mot de passe incorrect.',
+                    'auth/invalid-email': 'Adresse email invalide.',
+                    'auth/user-disabled': 'Ce compte a été désactivé.',
+                    'auth/too-many-requests': 'Trop de tentatives. Réessayez dans quelques minutes.',
+                    'auth/operation-not-allowed': "La connexion par email/mot de passe n'est pas activée (Firebase > Authentication).",
+                    'auth/network-request-failed': 'Problème de connexion internet.'
+                };
+                showLoginError(messages[err?.code] || 'Connexion impossible. Réessayez.');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+        async function handleForgotPassword() {
+            const email = document.getElementById('login-email').value.trim();
+            if (!email) { showLoginError("Saisissez d'abord votre adresse email ci-dessus."); return; }
+            try { await sendPasswordResetEmail(fbAuth, email); } catch (e) { console.warn(e); }
+            showLoginInfo("Si un compte existe pour cette adresse, un email de réinitialisation vient d'être envoyé.");
+        }
+        async function logoutAdmin() {
+            stopListeners();
+            clearLocalState();
+            fbUser = null;
+            await signOut(fbAuth);
+            window.location.reload();
+        }
+
+        function updateCloudStatusUI(connected) {
+            const btn = document.getElementById('cloud-status-btn');
+            const dot = document.getElementById('cloud-status-dot');
+            const text = document.getElementById('cloud-status-text');
+            const modalBanner = document.getElementById('cloud-modal-status-banner');
+            const modalTitle = document.getElementById('cloud-modal-status-title');
+            const modalDesc = document.getElementById('cloud-modal-status-desc');
+            const mobBadge = document.getElementById('mob-cloud-badge');
+
+            if (connected) {
+                btn.className = 'inline-flex items-center gap-2 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 text-emerald-200 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                text.textContent = 'Cloud connecté - Temps réel';
+                modalBanner.className = 'p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3';
+                modalTitle.className = 'font-bold text-emerald-900';
+                modalTitle.textContent = 'Cloud connecté — Synchronisation temps réel active';
+                modalDesc.className = 'text-emerald-700 mt-0.5';
+                modalDesc.textContent = `Projet : ${FIREBASE_CONFIG.projectId}. Les pointages QR Code remontent instantanément.`;
+                mobBadge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/50';
+                mobBadge.textContent = 'Cloud Temps Réel';
+            } else {
+                btn.className = 'inline-flex items-center gap-2 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                text.textContent = 'Cloud hors ligne';
+                modalBanner.className = 'p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3';
+                modalTitle.className = 'font-bold text-amber-900';
+                modalTitle.textContent = 'Cloud hors ligne';
+                modalDesc.className = 'text-amber-700 mt-0.5';
+                modalDesc.textContent = 'Vérifiez votre connexion internet, puis rechargez la page.';
+                mobBadge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40';
+                mobBadge.textContent = 'Hors ligne';
+            }
+        }
+
+        function openCloudModal() {
+            document.getElementById('cloud-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function closeCloudModal() { document.getElementById('cloud-modal').classList.add('hidden'); }
+
+        // ---------- Sauvegarde JSON ----------
+        function exportJSONBackup() {
+            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Sauvegarde_Daara_Jazbul_Qulub_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('Sauvegarde complète JSON téléchargée !', 'success');
+        }
+        async function importJSONBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const imported = sanitizeState(JSON.parse(e.target.result));
+                    if (!imported) throw new Error('Structure JSON invalide');
+                    if (!confirm(`Restaurer ${imported.members.length} membre(s) et ${imported.sessions.length} séance(s) dans le Cloud ? Les fiches existantes portant le même identifiant seront remplacées.`)) return;
+                    const ok = await pushAllToCloud(imported);
+                    if (ok) showToast('Sauvegarde JSON restaurée avec succès !', 'success');
+                } catch (err) { showToast('Fichier JSON invalide.', 'error'); }
+            };
+            reader.readAsText(file, 'UTF-8');
+            event.target.value = '';
+        }
+
+        // ---------- Rendu global ----------
+        function renderAll() {
+            if (isMobileCheckinMode) { renderStandaloneMobileView(); lucide.createIcons(); return; }
+            renderSessionSelector();
+            renderActiveSessionHeader();
+            renderKioskList();
+            renderQRCodeTab();
+            renderMembersDirectory();
+            renderStatsTab();
+            lucide.createIcons();
+        }
+
+        function renderSessionSelector() {
+            const sel = document.getElementById('session-selector');
+            sel.innerHTML = appState.sessions.map(s =>
+                `<option value="${esc(s.id)}" ${s.id === appState.activeSessionId ? 'selected' : ''}>${esc(formatDateFR(s.date))} — ${esc(s.title)}</option>`
+            ).join('');
+        }
+
+        function switchSession(sessionId) {
+            appState.activeSessionId = sessionId;
+            saveLocalState();
+            renderAll();
+            showToast('Rencontre sélectionnée mise à jour.', 'info');
+        }
+
+        function renderActiveSessionHeader() {
+            const session = getActiveSession();
+            if (!session) return;
+            document.getElementById('active-session-title').textContent = session.title;
+            document.getElementById('active-session-date').textContent = formatDateFR(session.date);
+            document.getElementById('active-session-location').textContent = session.location;
+            document.getElementById('active-session-pin').textContent = session.pin;
+
+            const totalMembers = appState.members.length;
+            const presentIds = Object.keys(session.attendances || {});
+            const presentCount = appState.members.filter(m => presentIds.includes(m.id)).length;
+            const rate = totalMembers > 0 ? Math.round((presentCount / totalMembers) * 100) : 0;
+            const activeMembers = appState.members.filter(m => m.role === 'Membre actif');
+            const activePresent = activeMembers.filter(m => presentIds.includes(m.id)).length;
+            const sympPresent = appState.members.filter(m => m.role === 'Sympathisant' && presentIds.includes(m.id)).length;
+            const guestPresent = appState.members.filter(m => m.role === 'Invité' && presentIds.includes(m.id)).length;
+
+            document.getElementById('kpi-present-count').textContent = presentCount;
+            document.getElementById('kpi-total-count').textContent = `/ ${totalMembers}`;
+            document.getElementById('kpi-rate').textContent = `${rate}%`;
+            document.getElementById('kpi-active-count').textContent = activePresent;
+            document.getElementById('kpi-active-total').textContent = `/ ${activeMembers.length}`;
+            document.getElementById('kpi-symp-count').textContent = sympPresent + guestPresent;
+            document.getElementById('kpi-symp-detail').textContent = `${sympPresent} symp. • ${guestPresent} inv.`;
+            document.getElementById('tab-members-count').textContent = totalMembers;
+        }
+
+        function switchTab(tabName) {
+            activeTab = tabName;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-djq-navy', 'shadow-sm', 'font-semibold');
+                btn.classList.add('text-slate-600', 'hover:text-djq-navy', 'font-medium');
+            });
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            activeBtn.classList.add('bg-white', 'text-djq-navy', 'shadow-sm', 'font-semibold');
+            activeBtn.classList.remove('text-slate-600', 'hover:text-djq-navy', 'font-medium');
+            if (tabName === 'qr') renderQRCodeTab();
+            lucide.createIcons();
+        }
+
+        // ---------- Borne ----------
+        function setRoleFilter(filter) {
+            currentRoleFilter = filter;
+            document.querySelectorAll('.filter-pill').forEach(pill => {
+                pill.className = pill.dataset.filter === filter
+                    ? 'filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-djq-navy text-white transition cursor-pointer whitespace-nowrap'
+                    : 'filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap';
+            });
+            renderKioskList();
+        }
+
+        function renderKioskList() {
+            const session = getActiveSession();
+            const grid = document.getElementById('kiosk-members-grid');
+            if (!session) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center"><p class="text-slate-500 text-sm">Aucune rencontre. Cliquez sur « Nouvelle séance » pour commencer.</p></div>`;
+                return;
+            }
+            const searchQuery = document.getElementById('kiosk-search').value.toLowerCase().trim();
+
+            const filtered = appState.members.filter(m => {
+                const isPresent = Boolean(session.attendances[m.id]);
+                let matchesFilter = true;
+                if (currentRoleFilter === 'PRESENT') matchesFilter = isPresent;
+                else if (currentRoleFilter === 'ABSENT') matchesFilter = !isPresent;
+                else if (currentRoleFilter !== 'ALL') matchesFilter = m.role === currentRoleFilter;
+                const fullName = `${m.firstName} ${m.lastName}`.toLowerCase();
+                return matchesFilter && fullName.includes(searchQuery);
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center"><p class="text-slate-500 text-sm">Aucun membre ne correspond à ce filtre.</p></div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(member => {
+                const attendance = session.attendances[member.id];
+                const isPresent = Boolean(attendance);
+                const initials = `${member.firstName[0] || ''}${member.lastName[0] || ''}`.toUpperCase();
+                return `
+                    <div class="bg-white rounded-2xl border ${isPresent ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200'} p-4 transition hover:shadow-md flex flex-col justify-between gap-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-full ${isPresent ? 'bg-emerald-600 text-white' : 'bg-djq-navy text-djq-goldLight border border-djq-gold/50'} font-bold text-sm flex items-center justify-center shrink-0">${esc(initials)}</div>
+                                <div>
+                                    <h4 class="font-bold text-djq-navy text-sm leading-snug">${esc(member.firstName)} ${esc(member.lastName)}</h4>
+                                    <div class="mt-1">${getRoleBadgeHTML(member.role)}</div>
+                                </div>
+                            </div>
+                            ${isPresent
+                                ? `<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full"><i data-lucide="check" class="w-3.5 h-3.5"></i>${esc(attendance.time)}</span>`
+                                : `<span class="text-xs font-medium text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">Absent</span>`}
+                        </div>
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                            ${isPresent ? `
+                                <div class="flex items-center gap-2">
+                                    ${attendance.signature
+                                        ? `<img src="${esc(safeSignature(attendance.signature) || '')}" alt="Signature" class="h-7 bg-white border border-slate-200 rounded px-1.5"><span class="text-[11px] text-slate-500">Signé</span>`
+                                        : `<span class="text-[11px] text-slate-500 italic">Validé sans signature</span>`}
+                                </div>
+                                <button onclick="cancelCheckIn('${esc(member.id)}')" class="text-xs font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg transition cursor-pointer">Annuler</button>
+                            ` : `
+                                <button onclick="openSignatureModal('${esc(member.id)}')" class="w-full bg-djq-navy hover:bg-djq-navyLight text-white font-semibold text-xs py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer border border-djq-gold/30">
+                                    <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-djq-goldLight"></i> Émarger maintenant
+                                </button>
+                            `}
+                        </div>
+                    </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // ---------- Signature (admin) ----------
+        function initSignatureCanvas() {
+            canvas = document.getElementById('signature-canvas');
+            ctx = canvas.getContext('2d');
+            const getCoords = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: cx - rect.left, y: cy - rect.top };
+            };
+            const startDraw = (e) => {
+                e.preventDefault();
+                isDrawing = true; hasDrawnSignature = true;
+                document.getElementById('sig-placeholder').classList.add('hidden');
+                const pos = getCoords(e);
+                ctx.beginPath(); ctx.moveTo(pos.x, pos.y);
+            };
+            const draw = (e) => {
+                if (!isDrawing) return;
+                e.preventDefault();
+                const pos = getCoords(e);
+                ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0B2244';
+                ctx.lineTo(pos.x, pos.y); ctx.stroke();
+            };
+            const stopDraw = () => { isDrawing = false; };
+            canvas.addEventListener('mousedown', startDraw);
+            canvas.addEventListener('mousemove', draw);
+            window.addEventListener('mouseup', stopDraw);
+            canvas.addEventListener('touchstart', startDraw, { passive: false });
+            canvas.addEventListener('touchmove', draw, { passive: false });
+            canvas.addEventListener('touchend', stopDraw);
+        }
+        function resizeSignatureCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(dpr, dpr);
+        }
+        function openSignatureModal(memberId) {
+            currentSigningMemberId = memberId;
+            const member = appState.members.find(m => m.id === memberId);
+            if (!member) return;
+            document.getElementById('sig-modal-member-name').textContent = `${member.firstName} ${member.lastName}`;
+            document.getElementById('signature-modal').classList.remove('hidden');
+            setTimeout(() => { resizeSignatureCanvas(); clearSignatureCanvas(); }, 20);
+        }
+        function closeSignatureModal() {
+            document.getElementById('signature-modal').classList.add('hidden');
+            currentSigningMemberId = null;
+        }
+        function clearSignatureCanvas() {
+            if (!ctx || !canvas) return;
+            ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.restore();
+            hasDrawnSignature = false;
+            document.getElementById('sig-placeholder').classList.remove('hidden');
+        }
+
+        // Réduit la taille de la signature avant envoi (limite Firestore 1 Mo / document)
+        function exportSignature(cv) {
+            const maxW = 400;
+            const ratio = cv.width > maxW ? maxW / cv.width : 1;
+            const out = document.createElement('canvas');
+            out.width = Math.round(cv.width * ratio);
+            out.height = Math.round(cv.height * ratio);
+            out.getContext('2d').drawImage(cv, 0, 0, out.width, out.height);
+            return out.toDataURL('image/png');
+        }
+
+        async function confirmCheckIn(withSignature) {
+            if (!currentSigningMemberId) return;
+            const session = getActiveSession();
+            const member = appState.members.find(m => m.id === currentSigningMemberId);
+            if (!session || !member) return;
+            if (withSignature && !hasDrawnSignature) {
+                showToast('Veuillez tracer votre signature ou cliquer sur "Valider sans signature".', 'error');
+                return;
+            }
+            const attObj = { time: getCurrentTimeHHMM(), signature: withSignature ? exportSignature(canvas) : null };
+            session.attendances[currentSigningMemberId] = attObj;
+            const memberId = currentSigningMemberId;
+            closeSignatureModal();
+            renderAll();
+            showToast(`Présence enregistrée pour ${member.firstName} ${member.lastName} !`, 'success');
+            await syncAttendanceToCloud(session.id, memberId, attObj);
+        }
+
+        async function cancelCheckIn(memberId) {
+            const session = getActiveSession();
+            if (!session) return;
+            delete session.attendances[memberId];
+            renderAll();
+            showToast('Émargement annulé.', 'info');
+            await deleteAttendanceFromCloud(session.id, memberId);
+        }
+
+        // ---------- QR Code ----------
+        function buildMobileCheckinURL(session) {
+            const baseUrl = window.location.href.split('?')[0].split('#')[0];
+            // Le PIN n'est PAS dans le lien : il doit être lu à l'écran, dans la salle.
+            return `${baseUrl}?checkin=1&session=${encodeURIComponent(session.id)}`;
+        }
+
+        function renderQRCodeTab() {
+            const session = getActiveSession();
+            if (!session) return;
+            document.getElementById('qr-display-pin').textContent = session.pin;
+
+            const checkinUrl = buildMobileCheckinURL(session);
+            const directLink = document.getElementById('qr-direct-link');
+            if (directLink) directLink.href = checkinUrl;
+
+            const syncNotice = document.getElementById('qr-sync-notice');
+            if (isCloudConnected) {
+                syncNotice.innerHTML = `<span class="text-emerald-300 font-semibold">Synchronisation active :</span> tout membre qui scanne ce QR Code remontera en direct ici.`;
+            } else {
+                syncNotice.innerHTML = `<span class="text-amber-300 font-semibold">Cloud hors ligne :</span> vérifiez la connexion internet de cet appareil.`;
+            }
+
+            const qrContainer = document.getElementById('qrcode-container');
+            qrContainer.innerHTML = '';
+            try {
+                new QRCode(qrContainer, {
+                    text: checkinUrl, width: 220, height: 220,
+                    colorDark: '#0B2244', colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.L
+                });
+            } catch (e) {
+                qrContainer.textContent = 'Impossible de générer le QR Code.';
+            }
+        }
+
+        // ---------- Page mobile ----------
+        function showMobileError(msg) {
+            const box = document.getElementById('mob-error-box');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function initMobileSignatureCanvas() {
+            mobCanvas = document.getElementById('mob-signature-canvas');
+            if (!mobCanvas) return;
+            mobCtx = mobCanvas.getContext('2d');
+            const resizeMob = () => {
+                const rect = mobCanvas.getBoundingClientRect();
+                if (rect.width === 0) return;
+                const dpr = window.devicePixelRatio || 1;
+                mobCanvas.width = rect.width * dpr; mobCanvas.height = rect.height * dpr;
+                mobCtx.setTransform(1, 0, 0, 1, 0, 0);
+                mobCtx.scale(dpr, dpr);
+            };
+            setTimeout(resizeMob, 50);
+            window.addEventListener('resize', resizeMob);
+            const getCoords = (e) => {
+                const rect = mobCanvas.getBoundingClientRect();
+                const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: cx - rect.left, y: cy - rect.top };
+            };
+            const start = (e) => {
+                e.preventDefault();
+                isMobDrawing = true; hasMobDrawnSignature = true;
+                document.getElementById('mob-sig-placeholder').classList.add('hidden');
+                const pos = getCoords(e);
+                mobCtx.beginPath(); mobCtx.moveTo(pos.x, pos.y);
+            };
+            const move = (e) => {
+                if (!isMobDrawing) return;
+                e.preventDefault();
+                const pos = getCoords(e);
+                mobCtx.lineWidth = 2.5; mobCtx.lineCap = 'round'; mobCtx.strokeStyle = '#0B2244';
+                mobCtx.lineTo(pos.x, pos.y); mobCtx.stroke();
+            };
+            const end = () => { isMobDrawing = false; };
+            mobCanvas.addEventListener('mousedown', start);
+            mobCanvas.addEventListener('mousemove', move);
+            window.addEventListener('mouseup', end);
+            mobCanvas.addEventListener('touchstart', start, { passive: false });
+            mobCanvas.addEventListener('touchmove', move, { passive: false });
+            mobCanvas.addEventListener('touchend', end);
+        }
+
+        function clearMobileCanvas() {
+            if (!mobCtx || !mobCanvas) return;
+            mobCtx.save(); mobCtx.setTransform(1, 0, 0, 1, 0, 0);
+            mobCtx.clearRect(0, 0, mobCanvas.width, mobCanvas.height);
+            mobCtx.restore();
+            hasMobDrawnSignature = false;
+            document.getElementById('mob-sig-placeholder').classList.remove('hidden');
+        }
+
+        function setMobileFormMode(mode) {
+            mobileFormMode = mode;
+            const memberBtn = document.getElementById('mob-mode-member-btn');
+            const guestBtn = document.getElementById('mob-mode-guest-btn');
+            const existingFields = document.getElementById('mob-existing-fields');
+            const guestFields = document.getElementById('mob-guest-fields');
+            if (mode === 'member') {
+                memberBtn.className = 'flex-1 py-2 rounded-lg bg-white text-djq-navy shadow-xs transition cursor-pointer';
+                guestBtn.className = 'flex-1 py-2 rounded-lg text-slate-600 transition cursor-pointer';
+                existingFields.classList.remove('hidden');
+                guestFields.classList.add('hidden');
+            } else {
+                guestBtn.className = 'flex-1 py-2 rounded-lg bg-white text-djq-navy shadow-xs transition cursor-pointer';
+                memberBtn.className = 'flex-1 py-2 rounded-lg text-slate-600 transition cursor-pointer';
+                guestFields.classList.remove('hidden');
+                existingFields.classList.add('hidden');
+            }
+        }
+
+        function renderStandaloneMobileView() {
+            const session = getActiveSession();
+            if (!session) return;
+            document.getElementById('mob-session-title').textContent = session.title;
+            document.getElementById('mob-session-date').textContent = formatDateFR(session.date);
+            document.getElementById('mob-session-location').textContent = session.location;
+
+            const select = document.getElementById('mob-member-select');
+            const previousVal = select.value;
+            select.innerHTML = '<option value="">-- Sélectionnez votre nom --</option>' +
+                appState.members.map(m => {
+                    const already = Boolean(session.attendances[m.id]);
+                    return `<option value="${esc(m.id)}" ${already ? 'disabled' : ''}>${esc(m.firstName)} ${esc(m.lastName)} ${already ? '— Déjà émargé ✓' : ''}</option>`;
+                }).join('');
+            if (previousVal) select.value = previousVal;
+        }
+
+        async function handleStandaloneMobileSubmit(e) {
+            e.preventDefault();
+            const errorBox = document.getElementById('mob-error-box');
+            errorBox.classList.add('hidden');
+
+            const session = getActiveSession();
+            if (!session || !isCloudConnected) {
+                showMobileError('Séance introuvable ou connexion Cloud indisponible. Rechargez la page ou rescannez le QR Code.');
+                return;
+            }
+            const pinEntered = document.getElementById('mob-pin-input').value.trim();
+            if (!/^[0-9]{4}$/.test(pinEntered)) {
+                showMobileError('Le code PIN doit contenir 4 chiffres (affiché en salle).');
+                return;
+            }
+
+            const submitBtn = document.getElementById('mob-submit-btn');
+            let targetMemberId = null, displayName = '', guest = null;
+
+            if (mobileFormMode === 'member') {
+                targetMemberId = document.getElementById('mob-member-select').value;
+                const m = appState.members.find(item => item.id === targetMemberId);
+                if (!targetMemberId || !m) { showMobileError('Veuillez sélectionner votre nom dans la liste.'); return; }
+                displayName = `${m.firstName} ${m.lastName}`;
+            } else {
+                const fName = document.getElementById('mob-guest-firstname').value.trim();
+                const lName = document.getElementById('mob-guest-lastname').value.trim();
+                if (!fName || !lName) { showMobileError('Veuillez renseigner votre prénom et votre nom.'); return; }
+                if (fName.length > 60 || lName.length > 60) { showMobileError('Prénom ou nom trop long (60 caractères maximum).'); return; }
+                guest = { firstName: fName, lastName: lName };
+                targetMemberId = newId('m');
+                displayName = `${fName} ${lName}`;
+            }
+
+            const attObj = { time: getCurrentTimeHHMM(), signature: hasMobDrawnSignature ? exportSignature(mobCanvas) : null };
+            submitBtn.disabled = true;
+            try {
+                // Le PIN est vérifié côté serveur par les règles Firestore
+                await submitPhoneCheckin({ sessionId: session.id, memberId: targetMemberId, guest, pin: pinEntered, att: attObj });
+            } catch (err) {
+                console.error('Erreur pointage:', err);
+                submitBtn.disabled = false;
+                if (err && err.code === 'permission-denied') {
+                    showMobileError('Code PIN incorrect, ou présence déjà enregistrée pour cette personne à cette séance.');
+                } else {
+                    showMobileError("Échec de l'envoi de la présence. Vérifiez votre connexion et réessayez.");
+                }
+                return;
+            }
+            submitBtn.disabled = false;
+
+            session.attendances[targetMemberId] = attObj;
+            document.getElementById('mob-standalone-form').classList.add('hidden');
+            document.getElementById('mob-success-msg').textContent =
+                `BarakAllahu fik ${displayName} ! Votre présence (${attObj.time}) a été enregistrée et transmise à l'administrateur.`;
+            document.getElementById('mob-success-card').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function resetMobileCheckinForm() {
+            clearMobileCanvas();
+            document.getElementById('mob-member-select').value = '';
+            document.getElementById('mob-guest-firstname').value = '';
+            document.getElementById('mob-guest-lastname').value = '';
+            document.getElementById('mob-error-box').classList.add('hidden');
+            document.getElementById('mob-success-card').classList.add('hidden');
+            document.getElementById('mob-standalone-form').classList.remove('hidden');
+            renderStandaloneMobileView();
+        }
+
+        // ---------- Nouvelle séance ----------
+        function openNewSessionModal() {
+            document.getElementById('session-form-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('session-form-pin').value = generatePin();
+            document.getElementById('session-form-title').value = '';
+            document.getElementById('session-form-location').value = 'Siège Daara Jazbul Qulub';
+            document.getElementById('new-session-modal').classList.remove('hidden');
+        }
+        function closeNewSessionModal() { document.getElementById('new-session-modal').classList.add('hidden'); }
+
+        async function handleCreateSession(e) {
+            e.preventDefault();
+            const newSession = {
+                id: 's_' + Date.now(),
+                title: document.getElementById('session-form-title').value.trim(),
+                date: document.getElementById('session-form-date').value,
+                location: document.getElementById('session-form-location').value.trim(),
+                pin: document.getElementById('session-form-pin').value.trim(),
+                attendances: {}
+            };
+            appState.sessions.unshift(newSession);
+            appState.activeSessionId = newSession.id;
+            closeNewSessionModal();
+            renderAll();
+            showToast('Nouvelle rencontre créée et activée !', 'success');
+            await syncSessionToCloud(newSession);
+        }
+
+        // ---------- Ajout rapide ----------
+        function openQuickAddModal() {
+            document.getElementById('quick-firstname').value = '';
+            document.getElementById('quick-lastname').value = '';
+            document.getElementById('quick-role').value = 'Invité';
+            document.getElementById('quick-add-modal').classList.remove('hidden');
+        }
+        function closeQuickAddModal() { document.getElementById('quick-add-modal').classList.add('hidden'); }
+
+        async function handleQuickAddMember(e) {
+            e.preventDefault();
+            const session = getActiveSession();
+            if (!session) { showToast("Créez d'abord une rencontre.", 'error'); return; }
+            const firstName = document.getElementById('quick-firstname').value.trim();
+            const lastName = document.getElementById('quick-lastname').value.trim();
+            const role = normalizeRole(document.getElementById('quick-role').value);
+            const newMember = { id: 'm_' + Date.now(), firstName, lastName, role, email: '', phone: '' };
+            const attObj = { time: getCurrentTimeHHMM(), signature: null };
+
+            appState.members.push(newMember);
+            session.attendances[newMember.id] = attObj;
+            closeQuickAddModal();
+            renderAll();
+            showToast(`${firstName} ${lastName} (${role}) ajouté(e) et marqué(e) présent(e).`, 'success');
+            await syncMemberToCloud(newMember);
+            await syncAttendanceToCloud(session.id, newMember.id, attObj);
+        }
+
+        // ---------- Membres ----------
+        async function handleAddMember(e) {
+            e.preventDefault();
+            const firstName = document.getElementById('new-member-firstname').value.trim();
+            const lastName = document.getElementById('new-member-lastname').value.trim();
+            const role = normalizeRole(document.getElementById('new-member-role').value);
+            const phone = document.getElementById('new-member-phone').value.trim();
+            const email = document.getElementById('new-member-email').value.trim();
+            const checkInNow = document.getElementById('new-member-checkin-now').checked;
+
+            const newMember = { id: 'm_' + Date.now(), firstName, lastName, role, phone, email };
+            appState.members.push(newMember);
+            let attObj = null;
+            const session = getActiveSession();
+            if (checkInNow && session) {
+                attObj = { time: getCurrentTimeHHMM(), signature: null };
+                session.attendances[newMember.id] = attObj;
+            }
+            e.target.reset();
+            renderAll();
+            showToast(`${firstName} ${lastName} (${role}) enregistré(e).`, 'success');
+            await syncMemberToCloud(newMember);
+            if (attObj) await syncAttendanceToCloud(session.id, newMember.id, attObj);
+        }
+
+        function downloadCSVTemplate() {
+            const csvLines = [
+                'Prénom;Nom;Statut;Email;Téléphone',
+                'Abdoulaye;Diallo;Membre actif;abdoulaye.diallo@email.fr;06 11 22 33 44',
+                'Aïssatou;Ndiaye;Sympathisant;aissatou.ndiaye@email.fr;06 55 66 77 88',
+                'Samba;Touré;Invité;;07 99 88 77 66'
+            ];
+            downloadBlob('\uFEFF' + csvLines.join('\n'), 'modele_membres_daara_jazbul_qulub.csv', 'text/csv;charset=utf-8;');
+            showToast('Modèle CSV téléchargé !', 'info');
+        }
+
+        function downloadBlob(content, filename, type) {
+            const blob = new Blob([content], { type });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url; link.download = filename;
+            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function handleCSVDragOver(e) { e.preventDefault(); document.getElementById('csv-dropzone').classList.add('border-djq-gold', 'bg-djq-goldBg/60'); }
+        function handleCSVDragLeave(e) { e.preventDefault(); document.getElementById('csv-dropzone').classList.remove('border-djq-gold', 'bg-djq-goldBg/60'); }
+        function handleCSVDrop(e) {
+            e.preventDefault();
+            document.getElementById('csv-dropzone').classList.remove('border-djq-gold', 'bg-djq-goldBg/60');
+            const file = e.dataTransfer.files[0];
+            if (file) processCSVFile(file);
+        }
+        function handleCSVFileSelect(e) { const file = e.target.files[0]; if (file) processCSVFile(file); }
+        function processCSVFile(file) {
+            const reader = new FileReader();
+            reader.onload = (evt) => parseCSVContent(evt.target.result);
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        function parseCSVContent(rawText) {
+            const lines = rawText.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            if (lines.length === 0) { showToast('Le fichier CSV est vide.', 'error'); return; }
+            const separator = lines[0].includes(';') ? ';' : ',';
+            const parsedRows = [];
+
+            lines.forEach((line, idx) => {
+                const cols = line.split(separator).map(c => c.replace(/^"|"$/g, '').trim());
+                if (cols.length < 2) return;
+                if (idx === 0 && (cols[0].toLowerCase().includes('prénom') || cols[0].toLowerCase().includes('prenom') || cols[0].toLowerCase() === 'nom')) return;
+                const firstName = cols[0], lastName = cols[1];
+                if (!firstName || !lastName) return;
+                const existing = appState.members.find(m => m.firstName.toLowerCase() === firstName.toLowerCase() && m.lastName.toLowerCase() === lastName.toLowerCase());
+                parsedRows.push({
+                    firstName, lastName, role: normalizeRole(cols[2]), email: cols[3] || '', phone: cols[4] || '',
+                    isDuplicate: Boolean(existing), existingId: existing ? existing.id : null
+                });
+            });
+
+            if (parsedRows.length === 0) { showToast('Aucune ligne valide détectée dans ce fichier CSV.', 'error'); return; }
+            parsedCSVPreview = parsedRows;
+            const dupCount = parsedRows.filter(r => r.isDuplicate).length;
+            document.getElementById('csv-preview-summary').textContent = `${parsedRows.length} ligne(s) prête(s)${dupCount > 0 ? ` (${dupCount} doublon(s))` : ''}`;
+            document.getElementById('csv-preview-list').innerHTML = parsedRows.map(r => `
+                <div class="px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <div>
+                        <span class="font-semibold text-djq-navy">${esc(r.firstName)} ${esc(r.lastName)}</span>
+                        ${r.isDuplicate ? '<span class="ml-1.5 text-[10px] bg-amber-100 text-amber-800 px-1.5 rounded">Existant</span>' : ''}
+                    </div>
+                    ${getRoleBadgeHTML(r.role)}
+                </div>`).join('');
+            document.getElementById('csv-preview-box').classList.remove('hidden');
+        }
+
+        function clearCSVPreview() {
+            parsedCSVPreview = [];
+            document.getElementById('csv-preview-box').classList.add('hidden');
+            document.getElementById('csv-file-input').value = '';
+        }
+
+        async function confirmCSVImport() {
+            if (parsedCSVPreview.length === 0) return;
+            const duplicateMode = document.getElementById('csv-duplicate-mode').value;
+            let added = 0, updated = 0;
+            const toSync = [];
+
+            parsedCSVPreview.forEach((row, idx) => {
+                if (row.isDuplicate) {
+                    if (duplicateMode === 'update' && row.existingId) {
+                        const target = appState.members.find(m => m.id === row.existingId);
+                        if (target) {
+                            target.role = row.role;
+                            if (row.email) target.email = row.email;
+                            if (row.phone) target.phone = row.phone;
+                            toSync.push(target); updated++;
+                        }
+                    }
+                } else {
+                    const created = { id: `m_${Date.now()}_${idx}`, firstName: row.firstName, lastName: row.lastName, role: row.role, email: row.email, phone: row.phone };
+                    appState.members.push(created); toSync.push(created); added++;
+                }
+            });
+
+            clearCSVPreview();
+            renderAll();
+            showToast(`Import terminé : ${added} ajouté(s), ${updated} mis à jour.`, 'success');
+            for (const m of toSync) await syncMemberToCloud(m);
+        }
+
+        function openEditMemberModal(memberId) {
+            const member = appState.members.find(m => m.id === memberId);
+            if (!member) return;
+            document.getElementById('edit-member-id').value = member.id;
+            document.getElementById('edit-member-firstname').value = member.firstName;
+            document.getElementById('edit-member-lastname').value = member.lastName;
+            document.getElementById('edit-member-role').value = normalizeRole(member.role);
+            document.getElementById('edit-member-phone').value = member.phone || '';
+            document.getElementById('edit-member-email').value = member.email || '';
+            document.getElementById('edit-member-modal').classList.remove('hidden');
+        }
+        function closeEditMemberModal() { document.getElementById('edit-member-modal').classList.add('hidden'); }
+
+        async function handleSaveEditMember(e) {
+            e.preventDefault();
+            const member = appState.members.find(m => m.id === document.getElementById('edit-member-id').value);
+            if (!member) return;
+            member.firstName = document.getElementById('edit-member-firstname').value.trim();
+            member.lastName = document.getElementById('edit-member-lastname').value.trim();
+            member.role = normalizeRole(document.getElementById('edit-member-role').value);
+            member.phone = document.getElementById('edit-member-phone').value.trim();
+            member.email = document.getElementById('edit-member-email').value.trim();
+            closeEditMemberModal();
+            renderAll();
+            showToast('Fiche membre mise à jour.', 'success');
+            await syncMemberToCloud(member);
+        }
+
+        async function deleteMember(memberId) {
+            const m = appState.members.find(x => x.id === memberId);
+            if (!m) return;
+            if (!confirm(`Retirer ${m.firstName} ${m.lastName} de l'annuaire ?`)) return;
+            appState.members = appState.members.filter(x => x.id !== memberId);
+            renderAll();
+            showToast("Membre retiré de l'annuaire.", 'info');
+            await deleteMemberFromCloud(memberId);
+        }
+
+        function exportMembersDirectoryCSV() {
+            const headers = ['Prénom', 'Nom', 'Statut', 'Email', 'Téléphone'];
+            const rows = appState.members.map(m => [`"${m.firstName}"`, `"${m.lastName}"`, `"${m.role}"`, `"${m.email || ''}"`, `"${m.phone || ''}"`].join(';'));
+            downloadBlob('\uFEFF' + [headers.join(';'), ...rows].join('\n'), 'Annuaire_Daara_Jazbul_Qulub.csv', 'text/csv;charset=utf-8;');
+            showToast('Annuaire exporté en CSV !', 'success');
+        }
+
+        function renderMembersDirectory() {
+            document.getElementById('directory-count-badge').textContent = `${appState.members.length} membres`;
+            document.getElementById('members-directory-tbody').innerHTML = appState.members.map(m => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3 px-4 font-semibold text-djq-navy">${esc(m.firstName)} ${esc(m.lastName)}</td>
+                    <td class="py-3 px-4">${getRoleBadgeHTML(m.role)}</td>
+                    <td class="py-3 px-4 text-slate-500 text-xs hidden sm:table-cell">
+                        <div>${esc(m.email) || '—'}</div>
+                        ${m.phone ? `<div class="text-[11px] text-slate-400">${esc(m.phone)}</div>` : ''}
+                    </td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <button onclick="openEditMemberModal('${esc(m.id)}')" title="Modifier" class="text-slate-400 hover:text-djq-navy p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                        <button onclick="deleteMember('${esc(m.id)}')" title="Supprimer" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        // ---------- Statistiques ----------
+        function renderStatsTab() {
+            const totalSessions = appState.sessions.length;
+            document.getElementById('stats-total-sessions').textContent = totalSessions;
+            const statsData = appState.members.map(member => {
+                const attendedCount = appState.sessions.filter(s => Boolean(s.attendances[member.id])).length;
+                const percentage = totalSessions > 0 ? Math.round((attendedCount / totalSessions) * 100) : 0;
+                return { ...member, attendedCount, percentage };
+            }).sort((a, b) => b.percentage - a.percentage);
+
+            document.getElementById('stats-tbody').innerHTML = statsData.map(item => {
+                const barColor = item.percentage >= 75 ? 'bg-emerald-600' : item.percentage >= 40 ? 'bg-djq-navy' : 'bg-djq-gold';
+                return `
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="py-3.5 px-5 font-semibold text-djq-navy">${esc(item.firstName)} ${esc(item.lastName)}</td>
+                        <td class="py-3.5 px-4">${getRoleBadgeHTML(item.role)}</td>
+                        <td class="py-3.5 px-4 text-center font-mono text-xs font-semibold text-slate-700">${item.attendedCount} / ${totalSessions}</td>
+                        <td class="py-3.5 px-5">
+                            <div class="flex items-center gap-3">
+                                <div class="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden"><div class="${barColor} h-2 rounded-full transition-all duration-300" style="width: ${item.percentage}%"></div></div>
+                                <span class="text-xs font-bold text-djq-navy w-10 text-right">${item.percentage}%</span>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        // ---------- Exports ----------
+        function exportCSV() {
+            const session = getActiveSession();
+            if (!session) return;
+            const headers = ['Nom', 'Prénom', 'Statut', 'Email', 'Téléphone', 'Présence', "Heure d'émargement", 'Signature électronique'];
+            const rows = appState.members.map(m => {
+                const att = session.attendances[m.id];
+                return [
+                    `"${m.lastName}"`, `"${m.firstName}"`, `"${m.role}"`, `"${m.email || ''}"`, `"${m.phone || ''}"`,
+                    att ? '"Présent"' : '"Absent"', att ? `"${att.time}"` : '""',
+                    att ? (att.signature ? '"Oui"' : '"Validé sans signature"') : '""'
+                ].join(';');
+            });
+            downloadBlob('\uFEFF' + [headers.join(';'), ...rows].join('\n'), `Presence_Daara_Jazbul_Qulub_${session.date}.csv`, 'text/csv;charset=utf-8;');
+            showToast('Feuille de présence CSV téléchargée !', 'success');
+        }
+
+        function printPDF() {
+            const session = getActiveSession();
+            if (!session) return;
+            const presentMembers = appState.members.filter(m => Boolean(session.attendances[m.id]));
+            const presentCount = presentMembers.length;
+            const totalCount = appState.members.length;
+            const rate = totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : 0;
+            const activePresent = presentMembers.filter(m => m.role === 'Membre actif').length;
+            const sympPresent = presentMembers.filter(m => m.role === 'Sympathisant').length;
+            const guestPresent = presentMembers.filter(m => m.role === 'Invité').length;
+
+            document.getElementById('print-generated-date').textContent = new Date().toLocaleDateString('fr-FR');
+            document.getElementById('print-pin').textContent = session.pin;
+            document.getElementById('print-session-title').textContent = session.title;
+            document.getElementById('print-session-date').textContent = formatDateFR(session.date);
+            document.getElementById('print-session-location').textContent = session.location;
+            document.getElementById('print-session-stats').textContent =
+                `${presentCount} / ${totalCount} (${rate}%) — ${activePresent} membre(s) actif(s), ${sympPresent} sympathisant(s), ${guestPresent} invité(s)`;
+
+            document.getElementById('print-table-body').innerHTML = appState.members.map(m => {
+                const att = session.attendances[m.id];
+                return `
+                    <tr>
+                        <td style="font-weight:600; color:#0B2244;">${esc(m.lastName.toUpperCase())} ${esc(m.firstName)}</td>
+                        <td>${esc(m.role)}</td>
+                        <td style="color:${att ? '#047857' : '#94a3b8'}; font-weight:${att ? '700' : '400'};">${att ? 'Présent(e)' : 'Absent(e)'}</td>
+                        <td>${att ? esc(att.time) : '—'}</td>
+                        <td style="height:38px; vertical-align:middle;">
+                            ${att ? (safeSignature(att.signature) ? `<img src="${esc(safeSignature(att.signature))}" style="max-height:32px; max-width:140px;" alt="Signature">` : '<span style="font-size:9pt; color:#475569; font-style:italic;">Validé numériquement</span>') : ''}
+                        </td>
+                    </tr>`;
+            }).join('');
+            window.print();
+        }
+
+        // ---------- Notifications ----------
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-djq-navy text-white border-djq-gold',
+                error: 'bg-rose-600 text-white border-rose-800',
+                info: 'bg-djq-navyLight text-white border-djq-goldLight'
+            };
+            toast.className = `${styles[type] || styles.success} border-l-4 px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3600);
+        }
+
+        // Fonctions appelées par les attributs onclick="" du HTML
+        Object.assign(window, {
+            switchSession, openNewSessionModal, closeNewSessionModal, handleCreateSession,
+            switchTab, setRoleFilter, renderKioskList,
+            openQuickAddModal, closeQuickAddModal, handleQuickAddMember,
+            openSignatureModal, closeSignatureModal, clearSignatureCanvas, confirmCheckIn, cancelCheckIn,
+            handleAddMember, downloadCSVTemplate,
+            handleCSVDragOver, handleCSVDragLeave, handleCSVDrop, handleCSVFileSelect, clearCSVPreview, confirmCSVImport,
+            openEditMemberModal, closeEditMemberModal, handleSaveEditMember, deleteMember,
+            exportMembersDirectoryCSV, exportCSV, printPDF,
+            openCloudModal, closeCloudModal, logoutAdmin, handleAdminLogin, handleForgotPassword,
+            exportJSONBackup, importJSONBackup,
+            setMobileFormMode, clearMobileCanvas, handleStandaloneMobileSubmit, resetMobileCheckinForm
+        });
+    </script>
+</body>
+</html>
